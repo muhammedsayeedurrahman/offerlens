@@ -66,7 +66,7 @@ const riskRules = [
   {
     id: "document_before_offer", title: "Documents requested before the role is explained", category: "Personal data",
     severity: "medium", weight: 12,
-    pattern: /\b(send|share|upload|submit)\s+(your\s+)?(documents|certificates|marksheets|id proof|identity proof)\b/i,
+    pattern: /\b(send|share|upload|submit)\s+(your\s+)?(documents|certificates|marksheets|id proof|identity proof|aadhaar|pan card|passport|bank details|bank account)\b/i,
     explanation: "Some document checks are normal later in recruitment, but a broad request before the employer, role and purpose are clear deserves clarification.",
     question: "Which exact document is required, why is it needed at this stage, and how will it be securely handled?",
     action: "Share only the minimum necessary documents after independently confirming the employer and process."
@@ -94,15 +94,12 @@ function isNegatedFee(text, matchIndex) {
 }
 
 function findAmount(text) {
-  const patterns = [
-    /(?:stipend|salary|compensation|pay)[^.\n₹]{0,35}(?:₹|INR|Rs\.?)\s*([\d,]+(?:\.\d+)?)/i,
-    /(?:₹|INR|Rs\.?)\s*([\d,]+(?:\.\d+)?)(?:\s*(?:per month|\/month|monthly|per annum|\/year|annually))?/i
-  ];
-  for (const pattern of patterns) {
-    const match = text.match(pattern);
-    if (match) return { amount: Number(match[1].replace(/,/g, "")), raw: match[0].replace(/\s+/g, " ").trim() };
-  }
-  return null;
+  const labeled = text.match(/(?:stipend|salary|compensation|pay)\s*(?:is|of|:)?\s*((?:₹|INR|Rs\.?)\s*[\d,]+(?:\.\d+)?(?:\s*(?:per month|\/month|monthly|per annum|\/year|annually))?)/i);
+  const fallback = text.match(/((?:₹|INR|Rs\.?)\s*[\d,]+(?:\.\d+)?(?:\s*(?:per month|\/month|monthly|per annum|\/year|annually))?)/i);
+  const raw = (labeled && labeled[1]) || (fallback && fallback[1]);
+  if (!raw) return null;
+  const digits = raw.match(/[\d,]+(?:\.\d+)?/);
+  return { amount: digits ? Number(digits[0].replace(/,/g, "")) : null, raw: raw.replace(/\s+/g, " ").trim() };
 }
 
 function extractFacts(text, meta = {}) {
@@ -118,7 +115,7 @@ function extractFacts(text, meta = {}) {
         : "Not stated";
   const startMatch = text.match(/\b(?:joining|start|commencement)\s+(?:date\s+)?(?:is\s+|will be\s+|:?\s+)?((?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4})|(?:\d{1,2}\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s+\d{4})?)|(?:\d{4}-\d{2}-\d{2}))/i);
   const mentor = /\b(mentor|supervisor|reporting manager|reports to|team lead)\b/i.test(text);
-  const responsibilities = /\b(responsibilities|deliverables|you will work on|your role is to|job description|tasks include|you will be responsible)\b/i.test(text);
+  const responsibilities = /\b(responsibilities|deliverables|you will work(?: on| with)?|your role is to|job description|tasks include|you will be responsible|your duties include)\b/i.test(text);
   const agreement = /\b(offer letter|employment agreement|internship agreement|written contract|formal agreement)\b/i.test(text);
   const feeDenied = /\b(no|without|zero)\s+(?:any\s+)?(?:application|registration|onboarding|training|processing|security)?\s*(?:or\s+(?:application|registration|onboarding|training|processing|security)\s+)?fee\b/i.test(text);
   const hasInterview = /\b(interview|technical round|assessment round|selection process)\b/i.test(text);
