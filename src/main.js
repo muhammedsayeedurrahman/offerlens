@@ -475,3 +475,11 @@ document.querySelectorAll("[data-view]").forEach(button => button.addEventListen
 
 updateSavedCount();
 renderSaved();
+
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {
+      // The workspace remains usable if offline installation is unavailable.
+    });
+  });
+}
