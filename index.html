@@ -48,10 +48,35 @@ const rules=[
 {name:'Personal or informal contact channel',level:'medium',weight:8,re:/\b(whatsapp only|telegram only|message my personal|personal gmail|gmail\.com|yahoo\.com)\b/i,why:'An informal channel is not proof of a problem, but independently confirm that the sender represents the organisation.',q:'Could you confirm this opportunity through an email address listed on the organisation’s official website?'},
 {name:'Bond or restrictive commitment needs review',level:'medium',weight:10,re:/\b(employment bond|service bond|penalty clause|liquidated damages|training bond)\b/i,why:'A bond or penalty can create a material obligation. Read the full agreement and understand the amount, duration and exit terms.',q:'Could you share the full bond or service agreement, including duration, penalty amount and exit conditions?'}];
 function excerpt(t,re){const m=t.match(re);if(!m)return'';const i=m.index||0;return '“'+t.slice(Math.max(0,i-45),Math.min(t.length,i+m[0].length+65)).replace(/\s+/g,' ').trim()+'”'}
-function analyse(t){let found=[],score=0;for(const r of rules){const m=t.match(r.re);if(r.absence){if(m&&!/(₹|rs\.?|inr)\s?[\d,]+|\d[\d,]*\s*(per month|monthly|\/month)/i.test(t)){found.push({...r,excerpt:'No amount or payment schedule found in the supplied text.'});score+=r.weight}}else if(m){found.push({...r,excerpt:excerpt(t,r.re)});score+=r.weight}}
-if(!/\b(stipend|salary|compensation|pay)\b/i.test(t)&&!/(₹|rs\.?|inr)\s?[\d,]+/i.test(t)){found.push({name:'Compensation is not mentioned',level:'medium',weight:8,excerpt:'No stipend or salary amount was found.',why:'The message does not explain whether the role is paid. Ask for a clear answer before accepting.',q:'Is this position paid or unpaid? If paid, what is the amount and payment schedule?'});score+=8}
-if(!/\b(intern|internship|analyst|engineer|developer|designer|associate|manager|trainee|role|position)\b/i.test(t)){found.push({name:'The position itself is not specific',level:'medium',weight:8,excerpt:'No clear role title or position was identified.',why:'Ask for a precise title and team before sharing further information.',q:'What is the exact role title, team and reporting manager?'});score+=8}
-const band=score>=45?'high':score>=22?'medium':'low';return{found,score:Math.min(96,Math.max(5,score)),band}}
+function analyse(t){
+ let found=[],score=0;
+ for(const r of rules){
+  const m=t.match(r.re);
+  if(r.absence){
+   if(m&&!/(₹|rs\\.?|inr)\\s?[\\d,]+|\\d[\\d,]*\\s*(per month|monthly|\\/month)/i.test(t)){
+    found.push({...r,excerpt:'No amount or payment schedule found in the supplied text.'});
+    score+=r.weight;
+   }
+  }else if(m){
+   const preceding=t.slice(Math.max(0,m.index-55),m.index);
+   const feeDenied=r.name==='Upfront payment requested'&&/\\bno\\s+(?:(?:application|onboarding|registration|training|processing|security)\\s+or\\s+)*(?:application|onboarding|registration|training|processing|security)?\\s*$/i.test(preceding);
+   if(!feeDenied){
+    found.push({...r,excerpt:excerpt(t,r.re)});
+    score+=r.weight;
+   }
+  }
+ }
+ if(!/\\b(stipend|salary|compensation|pay)\\b/i.test(t)&&!/(₹|rs\\.?|inr)\\s?[\\d,]+/i.test(t)){
+  found.push({name:'Compensation is not mentioned',level:'medium',weight:8,excerpt:'No stipend or salary amount was found.',why:'The message does not explain whether the role is paid. Ask for a clear answer before accepting.',q:'Is this position paid or unpaid? If paid, what is the amount and payment schedule?'});
+  score+=8;
+ }
+ if(!/\\b(intern|internship|analyst|engineer|developer|designer|associate|manager|trainee|role|position)\\b/i.test(t)){
+  found.push({name:'The position itself is not specific',level:'medium',weight:8,excerpt:'No clear role title or position was identified.',why:'Ask for a precise title and team before sharing further information.',q:'What is the exact role title, team and reporting manager?'});
+  score+=8;
+ }
+ const band=score>=45?'high':score>=22?'medium':'low';
+ return{found,score:Math.min(96,Math.max(5,score)),band};
+}
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2100)}
 function review(){const t=$('offer').value.trim();if(t.length<35){toast('Paste a little more detail first.');$('offer').focus();return}const a=analyse(t);last={...a,text:t,company:$('company').value.trim(),role:$('role').value.trim(),date:new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})};$('empty').style.display='none';$('result').style.display='block';$('date').textContent=last.date.toUpperCase();$('resulttitle').textContent=(last.role||'Opportunity')+(last.company?' · '+last.company:'');const st=$('status');st.className='status '+a.band;st.textContent=a.band==='high'?'HIGH REVIEW PRIORITY':a.band==='medium'?'NEEDS CLARIFICATION':'LOWER REVIEW PRIORITY';$('score').textContent=a.score;$('score-ring').style.background='conic-gradient('+(a.band==='high'?'var(--red)':a.band==='medium'?'var(--amber)':'var(--green)')+' '+a.score*3.6+'deg,#46513d 0deg)';$('headline').textContent=a.band==='high'?'Pause and verify before proceeding':a.band==='medium'?'A few details need clarification':'No major wording flags detected';$('scorecopy').textContent=a.found.length+' item(s) to review in the text provided. This is not a probability of fraud or company verification.';$('count').textContent=a.found.length+' signals found';const box=$('findings');box.innerHTML='';if(!a.found.length){const el=document.createElement('article');el.className='finding';el.textContent='No obvious text signals found. This is a useful starting point, not proof that the sender or opportunity is genuine.';box.append(el)}a.found.forEach(f=>{const el=document.createElement('article');el.className='finding';const top=document.createElement('div');top.className='finding-top';const n=document.createElement('strong');n.textContent=f.name;const lev=document.createElement('span');lev.className='level '+f.level;lev.textContent=f.level==='high'?'HIGH CONCERN':'CHECK';top.append(n,lev);const p=document.createElement('p');p.textContent=f.why;const q=document.createElement('blockquote');q.textContent=f.excerpt;el.append(top,p,q);box.append(el)});$('questions').innerHTML='';const qs=a.found.map(f=>f.q).slice(0,5);if(!qs.length)qs.push('Can you share the formal written offer and confirm the opportunity through official contact details?');qs.forEach(x=>{const li=document.createElement('li');li.textContent=x;$('questions').append(li)});$('emailbox').style.display='none'}
 function emailText(){return 'Subject: Clarification regarding the '+(last.role||'opportunity')+'\n\nHello,\n\nThank you for reaching out about the '+(last.role||'opportunity')+' at '+(last.company||'your organisation')+'. I’m interested in learning more and would appreciate clarification on a few points before proceeding:\n\n'+last.found.map(f=>'• '+f.q).slice(0,4).join('\n')+'\n\nCould you also share the formal role description and written terms for review?\n\nThank you for your time.\n\nBest regards,\n[Your name]'}
