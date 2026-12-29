@@ -28,8 +28,8 @@ test("all JavaScript references to UI IDs exist in the document", () => {
 
 test("all three guided demo scenarios are available", () => {
   for (const scenario of ["fee", "clear", "vague"]) {
-    assert.match(html, new RegExp("data-example=[\\"']" + scenario + "[\\"']"));
-  }
+    assert.ok(html.includes('data-example="' + scenario + '"'));
+}
 });
 
 test("review, email, copy and report actions are present", () => {
