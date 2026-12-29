@@ -40,6 +40,7 @@ test("offer facts are extracted from natural-language text", () => {
   assert.equal(facts.duration, "12 weeks");
   assert.equal(facts.workMode, "Hybrid");
   assert.equal(facts.workingHours, "8 hours per day");
+  assert.equal(facts.paymentSchedule, "monthly");
   assert.equal(facts.startDate, "15 January 2027");
   assert.equal(facts.mentor, "Mentioned");
 });
