@@ -108,6 +108,13 @@ function extractFacts(text, meta = {}) {
   const hoursMatch = text.match(/\b(\d+(?:\.\d+)?)\s*(hours?|hrs?)\s*(?:per|a|\/)\s*(day|week)\b/i);
   const daysMatch = text.match(/\b(5|five|6|six)\s+days?\s+per\s+week\b/i) || text.match(/\b(monday\s+to\s+friday|monday\s+through\s+friday)\b/i);
   const paymentMatch = text.match(/\b(?:paid|payment|stipend|salary)\s+(?:is\s+|will be\s+|on\s+)?(monthly|weekly|fortnightly|biweekly|quarterly|annually|yearly|per month|per week)\b/i);
+  const inferredPaymentSchedule = paymentMatch
+    ? paymentMatch[1]
+    : amount && /\b(per month|\/month|monthly)\b/i.test(amount.raw)
+      ? "monthly"
+      : amount && /\b(per annum|\/year|annually|yearly)\b/i.test(amount.raw)
+        ? "annually"
+        : "Not stated";
   const mode = /\b(remote|work from home|wfh|work from anywhere)\b/i.test(text)
     ? "Remote"
     : /\bhybrid\b/i.test(text)
@@ -133,7 +140,7 @@ function extractFacts(text, meta = {}) {
     recruiterEmail: meta.recruiterEmail || (text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || ""),
     companyWebsite: meta.companyWebsite || "",
     compensation: amount ? amount.raw : (/\b(unpaid|volunteer|no stipend)\b/i.test(text) ? "Unpaid / no stipend stated" : "Not stated"),
-    paymentSchedule: paymentMatch ? paymentMatch[1] : "Not stated",
+    paymentSchedule: inferredPaymentSchedule,
     duration: durationMatch ? durationMatch[1] + " " + durationMatch[2] : "Not stated",
     workMode: mode,
     officeLocation: locationMatch ? locationMatch[1] : "Not stated",
