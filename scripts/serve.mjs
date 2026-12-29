@@ -28,7 +28,7 @@ const server = createServer(async (req, res) => {
   try {
     const requestUrl = new URL(req.url || "/", "http://localhost");
     const pathname = decodeURIComponent(requestUrl.pathname);
-    const relativePath = pathname === "/" ? "index.html" : pathname.replace(/^\\/+/, "");
+    const relativePath = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
     let filePath = resolve(root, relativePath);
 
     if (filePath !== root && !filePath.startsWith(root + sep)) {
@@ -56,7 +56,8 @@ const server = createServer(async (req, res) => {
       "Content-Type": contentTypes[extname(filePath).toLowerCase()] || "application/octet-stream",
       "Content-Length": info.size,
       "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff"
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin"
     });
     res.end(body);
   } catch (error) {
@@ -66,5 +67,5 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(port, "0.0.0.0", () => {
-  process.stdout.write(`OfferLens is running at http://localhost:${port}\n`);
+  process.stdout.write("OfferLens is running at http://localhost:" + port + "\n");
 });
