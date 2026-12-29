@@ -1,0 +1,41 @@
+name: OfferLens CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  prototype-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run prototype smoke tests
+        run: npm test
+
+      - name: Check the local web server
+        shell: bash
+        run: |
+          npm run dev > /tmp/offerlens-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:4173/ > /tmp/offerlens-page.html; then
+              grep -q '<title>OfferLens' /tmp/offerlens-page.html
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/offerlens-server.log
+          exit 1
