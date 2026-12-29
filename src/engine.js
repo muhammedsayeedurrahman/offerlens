@@ -106,6 +106,8 @@ function extractFacts(text, meta = {}) {
   const amount = findAmount(text);
   const durationMatch = text.match(/\b(\d+(?:\.\d+)?)\s*(weeks?|months?|years?)\b/i);
   const hoursMatch = text.match(/\b(\d+(?:\.\d+)?)\s*(hours?|hrs?)\s*(?:per|a|\/)\s*(day|week)\b/i);
+  const daysMatch = text.match(/\b(5|five|6|six)\s+days?\s+per\s+week\b/i) || text.match(/\b(monday\s+to\s+friday|monday\s+through\s+friday)\b/i);
+  const paymentMatch = text.match(/\b(?:paid|payment|stipend|salary)\s+(?:is\s+|will be\s+|on\s+)?(monthly|weekly|fortnightly|biweekly|quarterly|annually|yearly|per month|per week)\b/i);
   const mode = /\b(remote|work from home|wfh|work from anywhere)\b/i.test(text)
     ? "Remote"
     : /\bhybrid\b/i.test(text)
@@ -119,6 +121,10 @@ function extractFacts(text, meta = {}) {
   const agreement = /\b(offer letter|employment agreement|internship agreement|written contract|formal agreement)\b/i.test(text);
   const feeDenied = /\b(no|without|zero)\s+(?:any\s+)?(?:application|registration|onboarding|training|processing|security)?\s*(?:or\s+(?:application|registration|onboarding|training|processing|security)\s+)?fee\b/i.test(text);
   const hasInterview = /\b(interview|technical round|assessment round|selection process)\b/i.test(text);
+  const locationMatch = text.match(/\b(?:at|in|based in|located in)\s+(?:our\s+)?([A-Z][A-Za-z]+(?:[ ,][A-Z][A-Za-z]+){0,2})\s+(?:office|location|site)\b/);
+  const bondDuration = text.match(/\b(?:bond|service agreement|training bond)[^.]{0,70}?\b(?:period|duration|of)\s*(?:is|:)?\s*(\d+\s*(?:months?|years?))/i);
+  const bondPenalty = text.match(/\b(?:exit penalty|penalty|liquidated damages)\s*(?:of|is|:)?\s*((?:₹|INR|Rs\.?)\s*[\d,]+(?:\.\d+)?)/i);
+  const notice = text.match(/\bnotice period\s*(?:of|is|:)?\s*(\d+\s*(?:days?|weeks?|months?))/i);
 
   return {
     company: meta.company || "",
@@ -127,14 +133,22 @@ function extractFacts(text, meta = {}) {
     recruiterEmail: meta.recruiterEmail || (text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || ""),
     companyWebsite: meta.companyWebsite || "",
     compensation: amount ? amount.raw : (/\b(unpaid|volunteer|no stipend)\b/i.test(text) ? "Unpaid / no stipend stated" : "Not stated"),
+    paymentSchedule: paymentMatch ? paymentMatch[1] : "Not stated",
     duration: durationMatch ? durationMatch[1] + " " + durationMatch[2] : "Not stated",
     workMode: mode,
+    officeLocation: locationMatch ? locationMatch[1] : "Not stated",
     workingHours: hoursMatch ? hoursMatch[1] + " " + hoursMatch[2] + " per " + hoursMatch[3] : "Not stated",
+    workingDays: daysMatch ? (daysMatch[1] ? daysMatch[1].replace(/^five$/i, "5").replace(/^six$/i, "6") + " days per week" : "Monday to Friday") : "Not stated",
     startDate: startMatch ? startMatch[1] : "Not stated",
     mentor: mentor ? "Mentioned" : "Not stated",
     responsibilities: responsibilities ? "Described" : "Not stated",
     writtenAgreement: agreement ? "Mentioned" : "Not stated",
     interview: hasInterview ? "Mentioned" : "Not stated",
+    bondTerms: bondDuration || bondPenalty ? [
+      bondDuration ? "Bond: " + bondDuration[1] : "",
+      bondPenalty ? "Penalty: " + bondPenalty[1] : ""
+    ].filter(Boolean).join(" · ") : "Not stated",
+    noticePeriod: notice ? notice[1] : "Not stated",
     explicitlyNoFee: feeDenied
   };
 }
@@ -165,15 +179,18 @@ function analyseOffer(rawText, meta = {}) {
     ["company", "Company / organisation", facts.company],
     ["role", "Role title", facts.role],
     ["compensation", "Stipend / salary", facts.compensation !== "Not stated" ? facts.compensation : ""],
+    ["paymentSchedule", "Payment schedule", facts.paymentSchedule !== "Not stated" ? facts.paymentSchedule : ""],
     ["duration", "Duration", facts.duration !== "Not stated" ? facts.duration : ""],
     ["workMode", "Work arrangement", facts.workMode !== "Not stated" ? facts.workMode : ""],
     ["responsibilities", "Role responsibilities", facts.responsibilities !== "Not stated" ? facts.responsibilities : ""],
     ["workingHours", "Working hours", facts.workingHours !== "Not stated" ? facts.workingHours : ""],
+    ["workingDays", "Working days", facts.workingDays !== "Not stated" ? facts.workingDays : ""],
     ["mentor", "Reporting manager / mentor", facts.mentor !== "Not stated" ? facts.mentor : ""],
+    ["startDate", "Joining / start date", facts.startDate !== "Not stated" ? facts.startDate : ""],
     ["writtenAgreement", "Written agreement", facts.writtenAgreement !== "Not stated" ? facts.writtenAgreement : ""]
   ].filter(([, , value]) => !String(value || "").trim());
 
-  const completeness = Math.round(((9 - missingFields.length) / 9) * 100);
+  const completeness = Math.round(((12 - missingFields.length) / 12) * 100);
   const riskScore = Math.min(100, risks.reduce((sum, item) => sum + item.weight, 0));
   const riskBand = riskScore >= 45 ? "high" : riskScore >= 20 ? "review" : "lower";
 
@@ -188,11 +205,13 @@ function analyseOffer(rawText, meta = {}) {
 
   const suggestedQuestions = risks.map(item => item.question);
   if (missingFields.some(([key]) => key === "compensation")) suggestedQuestions.push("Could you confirm whether the role is paid, the exact stipend or salary, and the payment schedule?");
+  if (missingFields.some(([key]) => key === "paymentSchedule")) suggestedQuestions.push("When is compensation paid, and what is the payment cycle?");
   if (missingFields.some(([key]) => key === "duration")) suggestedQuestions.push("What is the expected start date and total duration of the internship or role?");
   if (missingFields.some(([key]) => key === "workMode")) suggestedQuestions.push("Is this role remote, hybrid or on-site, and where would the work take place?");
   if (missingFields.some(([key]) => key === "responsibilities")) suggestedQuestions.push("Could you share the role description, expected deliverables and day-to-day responsibilities?");
-  if (missingFields.some(([key]) => key === "workingHours")) suggestedQuestions.push("What are the expected working days and hours each week?");
+  if (missingFields.some(([key]) => key === "workingHours" || key === "workingDays")) suggestedQuestions.push("What are the expected working days and hours each week?");
   if (missingFields.some(([key]) => key === "mentor")) suggestedQuestions.push("Who would be my reporting manager or mentor?");
+  if (missingFields.some(([key]) => key === "startDate")) suggestedQuestions.push("What is the confirmed joining or start date?");
   if (missingFields.some(([key]) => key === "writtenAgreement")) suggestedQuestions.push("Will I receive a written offer or internship agreement before joining?");
   const uniqueQuestions = [...new Set(suggestedQuestions)].slice(0, 10);
 
