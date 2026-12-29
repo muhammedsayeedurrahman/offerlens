@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "OfferLens — Student Offer Intelligence",
+  "short_name": "OfferLens",
+  "description": "Review internship and job offers, check missing terms and prepare recruiter questions.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10140f",
+  "theme_color": "#10140f",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
