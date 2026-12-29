@@ -53,24 +53,24 @@ function analyse(t){
  for(const r of rules){
   const m=t.match(r.re);
   if(r.absence){
-   if(m&&!/(₹|rs\\.?|inr)\\s?[\\d,]+|\\d[\\d,]*\\s*(per month|monthly|\\/month)/i.test(t)){
+   if(m&&!/(₹|rs\.?|inr)\s?[\d,]+|\d[\d,]*\s*(per month|monthly|\/month)/i.test(t)){
     found.push({...r,excerpt:'No amount or payment schedule found in the supplied text.'});
     score+=r.weight;
    }
   }else if(m){
    const preceding=t.slice(Math.max(0,m.index-55),m.index);
-   const feeDenied=r.name==='Upfront payment requested'&&/\\bno\\s+(?:(?:application|onboarding|registration|training|processing|security)\\s+or\\s+)*(?:application|onboarding|registration|training|processing|security)?\\s*$/i.test(preceding);
+   const feeDenied=r.name==='Upfront payment requested'&&/\bno\s+(?:(?:application|onboarding|registration|training|processing|security)\s+or\s+)*(?:application|onboarding|registration|training|processing|security)?\s*$/i.test(preceding);
    if(!feeDenied){
     found.push({...r,excerpt:excerpt(t,r.re)});
     score+=r.weight;
    }
   }
  }
- if(!/\\b(stipend|salary|compensation|pay)\\b/i.test(t)&&!/(₹|rs\\.?|inr)\\s?[\\d,]+/i.test(t)){
+ if(!/\b(stipend|salary|compensation|pay)\b/i.test(t)&&!/(₹|rs\.?|inr)\s?[\d,]+/i.test(t)){
   found.push({name:'Compensation is not mentioned',level:'medium',weight:8,excerpt:'No stipend or salary amount was found.',why:'The message does not explain whether the role is paid. Ask for a clear answer before accepting.',q:'Is this position paid or unpaid? If paid, what is the amount and payment schedule?'});
   score+=8;
  }
- if(!/\\b(intern|internship|analyst|engineer|developer|designer|associate|manager|trainee|role|position)\\b/i.test(t)){
+ if(!/\b(intern|internship|analyst|engineer|developer|designer|associate|manager|trainee|role|position)\b/i.test(t)){
   found.push({name:'The position itself is not specific',level:'medium',weight:8,excerpt:'No clear role title or position was identified.',why:'Ask for a precise title and team before sharing further information.',q:'What is the exact role title, team and reporting manager?'});
   score+=8;
  }
