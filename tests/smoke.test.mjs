@@ -5,6 +5,8 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const app = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
 const css = await readFile(new URL("../styles.css", import.meta.url), "utf8");
+const manifest = await readFile(new URL("../manifest.webmanifest", import.meta.url), "utf8");
+const serviceWorker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
 const htmlIds = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]));
 const referencedIds = new Set([...app.matchAll(/\$\(["']([^"']+)["']\)/g)].map(match => match[1]));
 
@@ -33,4 +35,13 @@ test("the app exposes evidence, checklist, question and export controls", () => 
 test("styles include responsive layouts and print output support", () => {
   assert.match(css, /@media\(max-width:620px\)/);
   assert.match(css, /@media print/);
+});
+
+test("the app includes an installable manifest and offline shell cache", () => {
+  const data = JSON.parse(manifest);
+  assert.equal(data.name.startsWith("OfferLens"), true);
+  assert.match(html, /rel=["']manifest["']/);
+  assert.match(html, /rel=["']icon["']/);
+  assert.match(serviceWorker, /addAll\(APP_SHELL\)/);
+  assert.match(serviceWorker, /caches\.match/);
 });
