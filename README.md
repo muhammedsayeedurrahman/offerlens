@@ -2,31 +2,88 @@
 
 **Read the offer before you say yes.**
 
-OfferLens is a browser-based screening aid that helps students review internship and job-offer messages, spot potentially concerning wording, and prepare useful clarification questions before accepting an opportunity.
+OfferLens is a browser-based prototype that helps students review internship and job-offer messages, notice unclear or potentially concerning wording, and prepare specific questions before accepting an opportunity.
 
-## Features
+It is designed as a lightweight, privacy-conscious first-pass review tool. All analysis happens in the browser; the prototype does not upload the pasted offer to a server.
 
-- Flags wording such as upfront fees, artificial urgency, vague responsibilities, missing compensation terms, early requests for sensitive information, broad guarantees, unpaid trials, informal contact channels, and restrictive bonds.
-- Shows the exact excerpt that triggered each signal.
-- Produces a review-priority indicator and questions to ask the recruiter.
-- Drafts a professional clarification email.
-- Copies a text summary and supports printing or saving a report as PDF.
-- Includes three sample scenarios to make the workflow easy to test.
-- Responsive layout for desktop and mobile.
-- Analyses pasted text locally in the browser; it does not send that text to a backend.
+## What the prototype does
+
+- Reviews pasted internship offers, recruiter messages and job descriptions.
+- Flags wording patterns such as upfront fees, pressure tactics, vague responsibilities, missing compensation terms, early requests for sensitive information, broad guarantees, unpaid trials, informal contact channels and restrictive bonds.
+- Shows the evidence excerpt that triggered each signal and explains why it may deserve attention.
+- Recognises some positive details, such as clear duration, compensation, mentorship and a structured interview step.
+- Produces a review-priority indicator, not a fraud probability or authenticity verdict.
+- Suggests practical questions to ask the recruiter.
+- Drafts an editable clarification email.
+- Copies a plain-text review summary and supports printing / saving the report as PDF.
+- Includes three sample scenarios: upfront-fee request, clearer offer and vague offer.
+- Adapts to mobile and desktop screen sizes.
 
 ## Run locally
 
-No build step or dependencies are required. Clone this repository and open `index.html` in a modern browser.
+### Requirements
+- Node.js 20 or newer (for the included development server and tests).
+- No runtime npm dependencies.
 
-For local development, run `python -m http.server 8000` and open http://localhost:8000.
+### Start the development server
 
-## Important limitations
+```bash
+npm run dev
+```
 
-OfferLens performs a lightweight, rule-based text review. It does **not** authenticate companies, verify recruiter identities, browse external registries, or determine whether an opportunity is fraudulent. A flagged phrase is a reason to ask questions and verify independently, not proof of wrongdoing. A low-priority result is not a guarantee of legitimacy.
+Open http://localhost:4173.
 
-## Tech
+You can also open `index.html` directly in a modern browser, or use Python:
 
-- HTML
+```bash
+python3 -m http.server 8000
+```
+
+### Run the checks
+
+```bash
+npm test
+```
+
+The smoke tests validate the HTML structure, inline JavaScript syntax, UI element references, demo scenarios and key user flows.
+
+## Project structure
+
+```text
+offerlens/
+├── index.html
+├── package.json
+├── vercel.json
+├── README.md
+├── .gitignore
+├── docs/
+│   └── ARCHITECTURE.md
+├── scripts/
+│   └── serve.mjs
+└── tests/
+    └── smoke.test.mjs
+```
+
+## Deploy
+
+This is a static website with no build step or backend requirement.
+
+- **Vercel:** import this GitHub repository, choose the `Other` framework preset, leave the build command empty and use the repository root as the output directory. The included `vercel.json` adds basic response headers.
+- **GitHub Pages:** open repository Settings → Pages, choose deployment from the `main` branch and the root folder, then save.
+
+## Privacy and limitations
+
+OfferLens performs lightweight, rule-based text screening. It does **not** authenticate an organisation, verify a recruiter, query company registries, inspect email headers, browse the web, or determine whether an opportunity is fraudulent. The indicator is a review-priority score derived from detected wording patterns; it is not a statistical probability.
+
+A flagged phrase is a reason to ask questions and verify independently, not proof of wrongdoing. A low-priority result is not a guarantee of legitimacy. Do not share passwords, OTPs, banking credentials or identity documents based only on a message. Verify contact details through a source you find independently.
+
+## Technology
+
+- HTML5
 - CSS
 - Vanilla JavaScript
+- Node.js built-in modules for the local development server and smoke tests
+
+## Status
+
+Competition prototype / MVP. No account system, database, external verification API or AI model is connected.
