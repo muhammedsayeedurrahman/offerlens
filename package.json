@@ -1,8 +1,8 @@
 {
   "name": "offerlens",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "A browser-based internship and job offer review prototype",
+  "description": "Privacy-conscious student offer review workspace with local comparison and evidence-led screening",
   "type": "module",
   "engines": {
     "node": ">=20"
