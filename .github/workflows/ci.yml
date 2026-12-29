@@ -21,6 +21,14 @@ jobs:
         with:
           node-version: 22
 
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/main.js
+          node --check src/engine.js
+          node --check src/storage.js
+          node --check scripts/serve.mjs
+          node --check sw.js
+
       - name: Run prototype smoke tests
         run: npm test
 
