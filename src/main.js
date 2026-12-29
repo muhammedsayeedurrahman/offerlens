@@ -91,10 +91,11 @@ function loadSample(key) {
 
 function factsMarkup(facts) {
   const rows = [
-    ["Company", facts.company], ["Role", facts.role], ["Compensation", facts.compensation],
-    ["Duration", facts.duration], ["Work arrangement", facts.workMode], ["Working hours", facts.workingHours],
-    ["Start date", facts.startDate], ["Recruiter email", facts.recruiterEmail],
-    ["Manager / mentor", facts.mentor], ["Responsibilities", facts.responsibilities],
+    ["Company", facts.company], ["Company website", facts.companyWebsite], ["Role", facts.role], ["Compensation", facts.compensation],
+    ["Payment schedule", facts.paymentSchedule], ["Duration", facts.duration], ["Work arrangement", facts.workMode],
+    ["Office location", facts.officeLocation], ["Working hours", facts.workingHours], ["Working days", facts.workingDays],
+    ["Start date", facts.startDate], ["Recruiter email", facts.recruiterEmail], ["Manager / mentor", facts.mentor],
+    ["Responsibilities", facts.responsibilities], ["Bond terms", facts.bondTerms], ["Notice period", facts.noticePeriod],
     ["Written agreement", facts.writtenAgreement], ["Selection step", facts.interview]
   ];
   return rows.map(([label, value]) => {
@@ -302,9 +303,13 @@ function compareOffers() {
     ["Risk priority", a.analysis.riskScore + "/100 · " + a.analysis.riskBand, b.analysis.riskScore + "/100 · " + b.analysis.riskBand],
     ["Offer completeness", a.analysis.completeness + "%", b.analysis.completeness + "%"],
     ["Compensation", a.analysis.facts.compensation, b.analysis.facts.compensation],
+    ["Payment schedule", a.analysis.facts.paymentSchedule, b.analysis.facts.paymentSchedule],
     ["Duration", a.analysis.facts.duration, b.analysis.facts.duration],
     ["Work arrangement", a.analysis.facts.workMode, b.analysis.facts.workMode],
+    ["Office location", a.analysis.facts.officeLocation, b.analysis.facts.officeLocation],
     ["Working hours", a.analysis.facts.workingHours, b.analysis.facts.workingHours],
+    ["Working days", a.analysis.facts.workingDays, b.analysis.facts.workingDays],
+    ["Bond terms", a.analysis.facts.bondTerms, b.analysis.facts.bondTerms],
     ["Start date", a.analysis.facts.startDate, b.analysis.facts.startDate],
     ["Warning signals", a.analysis.risks.map(x => x.title).join("; ") || "None matched", b.analysis.risks.map(x => x.title).join("; ") || "None matched"],
     ["Missing details", a.analysis.missingFields.map(x => x.label).join("; ") || "None detected", b.analysis.missingFields.map(x => x.label).join("; ") || "None detected"]
