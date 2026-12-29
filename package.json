@@ -1,0 +1,15 @@
+{
+  "name": "offerlens",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A browser-based internship and job offer review prototype",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "start": "node scripts/serve.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
